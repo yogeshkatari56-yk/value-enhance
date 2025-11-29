@@ -8,6 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { getProperties } from "@/lib/api";
+import { PropertyDetailModal } from "@/components/PropertyDetailModal";
+import { PropertyContactModal } from "@/components/PropertyContactModal";
+import { PropertyVisitModal } from "@/components/PropertyVisitModal";
+import { PropertyCompareModal } from "@/components/PropertyCompareModal";
+import type { Property } from "@shared/schema";
 
 import apartmentImg from "@assets/generated_images/modern_high-rise_indian_apartment_interior.png";
 import housingSocietyImg from "@assets/generated_images/middle_class_indian_housing_society_apartment_complex.png";
@@ -55,6 +60,8 @@ export default function Properties() {
   const [beds, setBeds] = useState("0");
   const [propertyType, setPropertyType] = useState("all");
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [activeModal, setActiveModal] = useState<"details" | "contact" | "visit" | "compare" | null>(null);
   
   const { data: properties = [], isLoading } = useQuery({
     queryKey: ["properties"],
@@ -252,16 +259,47 @@ export default function Properties() {
                       
                       {/* Action Buttons */}
                       <CardFooter className="mt-auto gap-2 pt-0 flex-wrap">
-                        <Button size="sm" className="flex-1 bg-primary hover:bg-primary/90">
+                        <Button 
+                          size="sm" 
+                          className="flex-1 bg-primary hover:bg-primary/90"
+                          onClick={() => {
+                            setSelectedProperty(property);
+                            setActiveModal("details");
+                          }}
+                        >
                           <ArrowRight className="h-4 w-4 mr-2" /> Details
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={() => {
+                            setSelectedProperty(property);
+                            setActiveModal("contact");
+                          }}
+                        >
                           <Phone className="h-4 w-4 mr-1" /> Contact
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={() => {
+                            setSelectedProperty(property);
+                            setActiveModal("visit");
+                          }}
+                        >
                           <Calendar className="h-4 w-4 mr-1" /> Visit
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={() => {
+                            setSelectedProperty(property);
+                            setActiveModal("compare");
+                          }}
+                        >
                           <Scale className="h-4 w-4 mr-1" /> Compare
                         </Button>
                       </CardFooter>
@@ -350,6 +388,29 @@ export default function Properties() {
             </Button>
           </div>
         )}
+
+        {/* Modals */}
+        <PropertyDetailModal 
+          property={selectedProperty} 
+          isOpen={activeModal === "details"} 
+          onClose={() => setActiveModal(null)}
+        />
+        <PropertyContactModal 
+          propertyTitle={selectedProperty?.title || ""} 
+          isOpen={activeModal === "contact"} 
+          onClose={() => setActiveModal(null)}
+        />
+        <PropertyVisitModal 
+          propertyTitle={selectedProperty?.title || ""} 
+          isOpen={activeModal === "visit"} 
+          onClose={() => setActiveModal(null)}
+        />
+        <PropertyCompareModal 
+          currentProperty={selectedProperty}
+          allProperties={properties}
+          isOpen={activeModal === "compare"} 
+          onClose={() => setActiveModal(null)}
+        />
       </div>
     </div>
   );
