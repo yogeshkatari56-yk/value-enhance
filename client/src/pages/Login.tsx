@@ -88,16 +88,26 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              Don't have an account?{" "}
+          <div className="mt-6 space-y-3 text-center">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                Don't have an account?{" "}
+                <button
+                  onClick={() => setLocation("/signup")}
+                  className="text-primary hover:underline font-medium"
+                >
+                  Sign up
+                </button>
+              </p>
+            </div>
+            <div className="border-t pt-3">
               <button
-                onClick={() => setLocation("/signup")}
-                className="text-primary hover:underline font-medium"
+                onClick={() => setLocation("/forgot-password")}
+                className="text-sm text-primary hover:underline font-medium"
               >
-                Sign up
+                Forgot Password?
               </button>
-            </p>
+            </div>
           </div>
         </CardContent>
       </Card>

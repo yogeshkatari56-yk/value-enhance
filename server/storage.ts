@@ -63,6 +63,28 @@ export class DatabaseStorage implements IStorage {
     return verify(hash_, password);
   }
 
+  async updateUserResetToken(id: number, token: string, expiry: Date): Promise<void> {
+    await db.update(users)
+      .set({ resetToken: token, resetTokenExpiry: expiry })
+      .where(eq(users.id, id));
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.resetToken, token));
+    return user;
+  }
+
+  async updatePassword(id: number, newPassword: string): Promise<void> {
+    const hashedPassword = await hash(newPassword);
+    await db.update(users)
+      .set({ 
+        password: hashedPassword,
+        resetToken: null,
+        resetTokenExpiry: null
+      })
+      .where(eq(users.id, id));
+  }
+
   // Improvement Ideas
   async getAllImprovementIdeas(): Promise<ImprovementIdea[]> {
     return await db.select().from(improvementIdeas).orderBy(desc(improvementIdeas.createdAt));

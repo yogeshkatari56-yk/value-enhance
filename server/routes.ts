@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertImprovementIdeaSchema, insertPropertySchema, insertPropertyEvaluationSchema, insertUserSchema, loginSchema } from "@shared/schema";
+import { insertImprovementIdeaSchema, insertPropertySchema, insertPropertyEvaluationSchema, insertUserSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -49,6 +49,48 @@ export async function registerRoutes(
   app.get("/api/auth/me", (_req, res) => {
     // For now, return null. In a real app, you'd check session/JWT
     res.json(null);
+  });
+
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+      const validatedData = forgotPasswordSchema.parse(req.body);
+      const user = await storage.getUserByEmail(validatedData.email);
+      
+      if (user) {
+        // Generate a simple reset token (in production, use crypto.randomBytes)
+        const resetToken = Math.random().toString(36).substring(2, 15) + Date.now().toString();
+        const resetExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+        
+        await (storage as any).updateUserResetToken(user.id, resetToken, resetExpiry);
+        
+        // In production, send email here with reset link
+        // For now, just return success
+        res.json({ message: "If email exists, reset link has been sent" });
+      } else {
+        // Don't reveal if email exists (security best practice)
+        res.json({ message: "If email exists, reset link has been sent" });
+      }
+    } catch (error: any) {
+      console.error("Error processing forgot password:", error);
+      res.status(400).json({ error: error.message || "Invalid email" });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const validatedData = resetPasswordSchema.parse(req.body);
+      const user = await (storage as any).getUserByResetToken(validatedData.token);
+      
+      if (!user || !user.resetTokenExpiry || user.resetTokenExpiry < new Date()) {
+        return res.status(400).json({ error: "Invalid or expired reset token" });
+      }
+      
+      await (storage as any).updatePassword(user.id, validatedData.newPassword);
+      res.json({ message: "Password reset successfully" });
+    } catch (error: any) {
+      console.error("Error resetting password:", error);
+      res.status(400).json({ error: error.message || "Failed to reset password" });
+    }
   });
 
   // Improvement Ideas Routes

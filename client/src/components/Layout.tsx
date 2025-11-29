@@ -12,7 +12,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { href: "/", label: "Home", icon: Home },
-    { href: "/evaluate", label: "Evaluate Property", icon: Building2 },
+    { href: "/guided", label: "Guided Evaluation", icon: Building2 },
     { href: "/properties", label: "Find Homes", icon: Home },
     { href: "/admin", label: "Admin", icon: LayoutDashboard },
   ];
@@ -41,7 +41,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ))}
             {user ? (
               <>
-                <Link href="/evaluate">
+                <Link href="/guided">
                   <Button size="sm" className="bg-secondary hover:bg-secondary/90 text-secondary-foreground">
                     Start Evaluation
                   </Button>
