@@ -1,0 +1,77 @@
+If you want your app to **connect to Google Maps specifically for searching locations**, use the **geo URI with query**. This opens Google Maps in **search mode**, allowing the user to type or choose a place.
+
+---
+
+## 🔍 🔗 Open Google Maps with Search Box Enabled
+
+```java
+Uri gmmIntentUri = Uri.parse("geo:0,0?q=");
+Intent mapIntent = new Intent(Intent.ACTION_VIEW, gmmIntentUri);
+mapIntent.setPackage("com.google.android.apps.maps");
+startActivity(mapIntent);
+```
+
+👉 This opens Google Maps with the **search bar active**, so the user can search any location.
+
+---
+
+## 💡 If you want to search a default location (example)
+
+```java
+Uri gmmIntentUri = Uri.parse("geo:0,0?q=Hospitals near me");
+Intent mapIntent = new Intent(Intent.ACTION_VIEW, gmmIntentUri);
+mapIntent.setPackage("com.google.android.apps.maps");
+startActivity(mapIntent);
+```
+
+✔ This opens Google Maps and **automatically searches "Hospitals near me"**.
+
+---
+
+## 📎 Android Manifest Permission
+
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+```
+
+---
+
+## 📱 Optional – Add button to open Maps Search
+
+```java
+Button openMaps = findViewById(R.id.btnSearch);
+openMaps.setOnClickListener(v -> {
+    Uri uri = Uri.parse("geo:0,0?q=");
+    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+    intent.setPackage("com.google.android.apps.maps");
+    startActivity(intent);
+});
+```
+
+---
+
+## ⚠️ If Maps app is not installed (fallback)
+
+```java
+try {
+    intent.setPackage("com.google.android.apps.maps");
+    startActivity(intent);
+} catch (ActivityNotFoundException e) {
+    startActivity(new Intent(Intent.ACTION_VIEW,
+        Uri.parse("https://maps.google.com/?q=")));
+}
+```
+
+---
+
+## 🎯 Summary (Super Short)
+
+| Task                     | Code                    |
+| ------------------------ | ----------------------- |
+| Open Maps in Search Mode | `geo:0,0?q=`            |
+| Search specific place    | `geo:0,0?q=Hyderabad`   |
+| Search category          | `geo:0,0?q=restaurants` |
+
+---
+
+If you want **current location search**, **voice search option**, or **Place Picker UI**, tell me – I’ll give next-level version 🚀📍

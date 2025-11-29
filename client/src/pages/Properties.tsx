@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { MapPin, BedDouble, Bath, Square, ArrowRight, Star, Heart, Phone, Calendar, Scale, Grid, List } from "lucide-react";
+import { MapPin, BedDouble, Bath, Square, ArrowRight, Star, Heart, Phone, Calendar, Scale, Grid, List, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { PropertyDetailModal } from "@/components/PropertyDetailModal";
 import { PropertyContactModal } from "@/components/PropertyContactModal";
 import { PropertyVisitModal } from "@/components/PropertyVisitModal";
 import { PropertyCompareModal } from "@/components/PropertyCompareModal";
+import { LocationSearchModal } from "@/components/LocationSearchModal";
+import { PropertyMapView } from "@/components/PropertyMapView";
 import type { Property } from "@shared/schema";
 
 import apartmentImg from "@assets/generated_images/modern_high-rise_indian_apartment_interior.png";
@@ -62,6 +64,8 @@ export default function Properties() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [activeModal, setActiveModal] = useState<"details" | "contact" | "visit" | "compare" | null>(null);
+  const [showLocationSearch, setShowLocationSearch] = useState(false);
+  const [showMapView, setShowMapView] = useState(false);
   
   const { data: properties = [], isLoading } = useQuery({
     queryKey: ["properties"],
@@ -116,14 +120,23 @@ export default function Properties() {
 
         {/* Search & Filters */}
         <div className="mb-8 space-y-4">
-          <div className="relative">
-            <MapPin className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
-            <Input 
-              placeholder="Search by location or property name..." 
-              className="pl-10 h-12 text-lg"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <MapPin className="absolute left-3 top-3 h-5 w-5 text-muted-foreground" />
+              <Input 
+                placeholder="Search by location or property name..." 
+                className="pl-10 h-12 text-lg"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <Button 
+              variant="outline"
+              onClick={() => setShowLocationSearch(true)}
+              className="h-12"
+            >
+              <MapPin className="h-4 w-4 mr-2" /> Search by Location
+            </Button>
           </div>
 
           {/* Filter Row */}
@@ -302,6 +315,17 @@ export default function Properties() {
                         >
                           <Scale className="h-4 w-4 mr-1" /> Compare
                         </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={() => {
+                            setSelectedProperty(property);
+                            setShowMapView(true);
+                          }}
+                        >
+                          <Map className="h-4 w-4 mr-1" /> Map
+                        </Button>
                       </CardFooter>
                     </div>
                   </Card>
@@ -410,6 +434,16 @@ export default function Properties() {
           allProperties={properties}
           isOpen={activeModal === "compare"} 
           onClose={() => setActiveModal(null)}
+        />
+        <LocationSearchModal 
+          isOpen={showLocationSearch}
+          onClose={() => setShowLocationSearch(false)}
+          onSelectLocation={(location) => setSearchTerm(location)}
+        />
+        <PropertyMapView 
+          property={selectedProperty}
+          isOpen={showMapView}
+          onClose={() => setShowMapView(false)}
         />
       </div>
     </div>
