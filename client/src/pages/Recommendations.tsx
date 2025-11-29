@@ -183,9 +183,11 @@ function RecommendationCard({ data, index }: { data: any, index: number }) {
           </div>
         </CardContent>
         <CardFooter className="pt-0">
-           <Button variant="ghost" className="w-full justify-between group hover:bg-secondary/10 hover:text-secondary-foreground">
-             DIY Guide <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-           </Button>
+           <a href="/diy-guide" className="w-full">
+             <Button variant="ghost" className="w-full justify-between group hover:bg-secondary/10 hover:text-secondary-foreground">
+               DIY Guide <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+             </Button>
+           </a>
         </CardFooter>
       </Card>
     </motion.div>

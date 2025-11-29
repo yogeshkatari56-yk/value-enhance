@@ -15,6 +15,7 @@ import Signup from "@/pages/Signup";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import GuidedRecommendations from "@/pages/GuidedRecommendations";
+import DIYGuide from "@/pages/DIYGuide";
 
 // Code Splitting - Lazy load pages
 const PropertyFormPage = lazy(() => import("@/pages/PropertyFormPage"));
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/guided" component={GuidedRecommendations} />
+      <Route path="/diy-guide" component={DIYGuide} />
       <Route>
         <Layout>
           <Suspense fallback={

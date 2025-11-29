@@ -13,6 +13,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/", label: "Home", icon: Home },
     { href: "/guided", label: "Guided Evaluation", icon: Building2 },
+    { href: "/diy-guide", label: "DIY Guides", icon: Home },
     { href: "/properties", label: "Find Homes", icon: Home },
     { href: "/admin", label: "Admin", icon: LayoutDashboard },
   ];
