@@ -5,14 +5,23 @@ import {
   type InsertProperty,
   type PropertyEvaluation,
   type InsertPropertyEvaluation,
+  type User,
+  type InsertUser,
   improvementIdeas,
   properties,
-  propertyEvaluations
+  propertyEvaluations,
+  users
 } from "@shared/schema";
 import { db } from "../db/index";
 import { eq, desc } from "drizzle-orm";
+import { hash, verify } from "argon2";
 
 export interface IStorage {
+  // Users
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserById(id: number): Promise<User | undefined>;
+  createUser(userData: InsertUser): Promise<User>;
+  
   // Improvement Ideas
   getAllImprovementIdeas(): Promise<ImprovementIdea[]>;
   getImprovementIdeaById(id: number): Promise<ImprovementIdea | undefined>;
@@ -30,6 +39,30 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  // Users
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getUserById(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const hashedPassword = await hash(userData.password);
+    const [created] = await db.insert(users).values({
+      ...userData,
+      password: hashedPassword,
+    }).returning();
+    return created;
+  }
+
+  async verifyPassword(password: string, hash_: string): Promise<boolean> {
+    return verify(hash_, password);
+  }
+
   // Improvement Ideas
   async getAllImprovementIdeas(): Promise<ImprovementIdea[]> {
     return await db.select().from(improvementIdeas).orderBy(desc(improvementIdeas.createdAt));

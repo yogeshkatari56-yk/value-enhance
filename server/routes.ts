@@ -1,13 +1,56 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertImprovementIdeaSchema, insertPropertySchema, insertPropertyEvaluationSchema } from "@shared/schema";
+import { insertImprovementIdeaSchema, insertPropertySchema, insertPropertyEvaluationSchema, insertUserSchema, loginSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
+  // Auth Routes
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const validatedData = insertUserSchema.parse(req.body);
+      const existingUser = await storage.getUserByEmail(validatedData.email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+      const user = await storage.createUser(validatedData);
+      res.status(201).json({ id: user.id, email: user.email, name: user.name });
+    } catch (error: any) {
+      console.error("Error signing up:", error);
+      res.status(400).json({ error: error.message || "Invalid data" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const validatedData = loginSchema.parse(req.body);
+      const user = await storage.getUserByEmail(validatedData.email);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      const passwordValid = await (storage as any).verifyPassword(validatedData.password, user.password);
+      if (!passwordValid) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+      res.json({ id: user.id, email: user.email, name: user.name });
+    } catch (error: any) {
+      console.error("Error logging in:", error);
+      res.status(400).json({ error: error.message || "Invalid credentials" });
+    }
+  });
+
+  app.post("/api/auth/logout", (_req, res) => {
+    res.json({ message: "Logged out" });
+  });
+
+  app.get("/api/auth/me", (_req, res) => {
+    // For now, return null. In a real app, you'd check session/JWT
+    res.json(null);
+  });
+
   // Improvement Ideas Routes
   app.get("/api/improvement-ideas", async (req, res) => {
     try {

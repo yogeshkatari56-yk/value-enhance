@@ -5,10 +5,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { AuthProvider } from "@/lib/authContext";
 
 import { Layout } from "@/components/Layout";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
+import Login from "@/pages/Login";
+import Signup from "@/pages/Signup";
 
 // Code Splitting - Lazy load pages
 const PropertyFormPage = lazy(() => import("@/pages/PropertyFormPage"));
@@ -18,22 +21,28 @@ const Properties = lazy(() => import("@/pages/Properties"));
 
 function Router() {
   return (
-    <Layout>
-      <Suspense fallback={
-        <div className="h-[80vh] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-        </div>
-      }>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/evaluate" component={PropertyFormPage} />
-          <Route path="/recommendations" component={Recommendations} />
-          <Route path="/properties" component={Properties} />
-          <Route path="/admin" component={Admin} />
-          <Route component={NotFound} />
-        </Switch>
-      </Suspense>
-    </Layout>
+    <Switch>
+      <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
+      <Route>
+        <Layout>
+          <Suspense fallback={
+            <div className="h-[80vh] flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+            </div>
+          }>
+            <Switch>
+              <Route path="/" component={Home} />
+              <Route path="/evaluate" component={PropertyFormPage} />
+              <Route path="/recommendations" component={Recommendations} />
+              <Route path="/properties" component={Properties} />
+              <Route path="/admin" component={Admin} />
+              <Route component={NotFound} />
+            </Switch>
+          </Suspense>
+        </Layout>
+      </Route>
+    </Switch>
   );
 }
 
@@ -41,10 +50,12 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Router />
-          <Toaster />
-        </TooltipProvider>
+        <AuthProvider>
+          <TooltipProvider>
+            <Router />
+            <Toaster />
+          </TooltipProvider>
+        </AuthProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

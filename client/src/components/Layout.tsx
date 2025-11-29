@@ -1,17 +1,19 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Building2, LayoutDashboard, Menu, X } from "lucide-react";
+import { Home, Building2, LayoutDashboard, Menu, X, LogOut } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/authContext";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   const navItems = [
     { href: "/", label: "Home", icon: Home },
     { href: "/evaluate", label: "Evaluate Property", icon: Building2 },
-    { href: "/properties", label: "Find Homes", icon: Home }, // Added Find Homes
+    { href: "/properties", label: "Find Homes", icon: Home },
     { href: "/admin", label: "Admin", icon: LayoutDashboard },
   ];
 
@@ -37,11 +39,39 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </span>
               </Link>
             ))}
-            <Link href="/evaluate">
-              <Button size="sm" className="bg-secondary hover:bg-secondary/90 text-secondary-foreground">
-                Start Evaluation
-              </Button>
-            </Link>
+            {user ? (
+              <>
+                <Link href="/evaluate">
+                  <Button size="sm" className="bg-secondary hover:bg-secondary/90 text-secondary-foreground">
+                    Start Evaluation
+                  </Button>
+                </Link>
+                <div className="flex items-center gap-4 pl-6 border-l">
+                  <span className="text-sm font-medium text-muted-foreground">{user.name}</span>
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    onClick={logout}
+                    className="text-muted-foreground hover:text-primary"
+                  >
+                    <LogOut className="h-4 w-4 mr-1" /> Logout
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <Link href="/login">
+                  <Button size="sm" variant="outline">
+                    Sign In
+                  </Button>
+                </Link>
+                <Link href="/signup">
+                  <Button size="sm" className="bg-secondary hover:bg-secondary/90 text-secondary-foreground">
+                    Sign Up
+                  </Button>
+                </Link>
+              </>
+            )}
           </nav>
 
           {/* Mobile Menu Button */}
@@ -67,6 +97,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </span>
               </Link>
             ))}
+            {user ? (
+              <div className="border-t pt-4 mt-2 flex flex-col gap-2">
+                <span className="text-sm font-medium text-muted-foreground px-2">{user.name}</span>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    logout();
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className="w-full justify-start text-destructive hover:text-destructive"
+                >
+                  <LogOut className="h-4 w-4 mr-2" /> Logout
+                </Button>
+              </div>
+            ) : (
+              <div className="border-t pt-4 mt-2 flex flex-col gap-2">
+                <Link href="/login">
+                  <Button variant="outline" className="w-full">
+                    Sign In
+                  </Button>
+                </Link>
+                <Link href="/signup">
+                  <Button className="w-full bg-secondary hover:bg-secondary/90">
+                    Sign Up
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </header>
