@@ -1,3 +1,4 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { 
   Table, 
@@ -9,7 +10,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Edit, Save, X, Activity, Zap, Search, BarChart2, Server, Gauge } from "lucide-react";
+import { Plus, Trash2, Activity, Zap, Search, BarChart2, Server, Gauge } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -17,63 +18,54 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-
-// Types
-type Idea = {
-  id: number;
-  title: string;
-  category: string;
-  roi: number;
-  cost: "Low" | "Medium" | "High";
-};
-
-// Mock Initial Data
-const INITIAL_IDEAS: Idea[] = [
-  { id: 1, title: "Kitchen Cabinet Refinishing", category: "Interior", roi: 90, cost: "Low" },
-  { id: 2, title: "LED Lighting Upgrade", category: "Energy", roi: 85, cost: "Low" },
-  { id: 3, title: "Balcony / Indoor Garden", category: "Decor", roi: 75, cost: "Low" },
-  { id: 4, title: "Accent Wall (Texture Paint)", category: "Interior", roi: 95, cost: "Low" },
-  { id: 5, title: "Bathroom Fixture Update", category: "Interior", roi: 80, cost: "Low" },
-];
+import { getImprovementIdeas, createImprovementIdea, deleteImprovementIdea } from "@/lib/api";
+import type { InsertImprovementIdea } from "@shared/schema";
 
 export default function Admin() {
-  const [ideas, setIdeas] = useState<Idea[]>(INITIAL_IDEAS);
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
-  const [newIdea, setNewIdea] = useState<Partial<Idea>>({
+  const [newIdea, setNewIdea] = useState<InsertImprovementIdea>({
     title: "",
     category: "Interior",
     roi: 0,
-    cost: "Medium"
+    cost: "Medium",
+    description: ""
   });
 
-  const handleDelete = (id: number) => {
-    setIdeas(ideas.filter(i => i.id !== id));
-    toast({
-      title: "Idea Deleted",
-      description: "The improvement idea has been removed.",
-    });
-  };
+  const { data: ideas = [], isLoading } = useQuery({
+    queryKey: ["improvement-ideas"],
+    queryFn: getImprovementIdeas,
+  });
+
+  const createMutation = useMutation({
+    mutationFn: createImprovementIdea,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["improvement-ideas"] });
+      setIsAddDialogOpen(false);
+      setNewIdea({ title: "", category: "Interior", roi: 0, cost: "Medium", description: "" });
+      toast({
+        title: "Idea Added",
+        description: "New improvement idea added to the database.",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteImprovementIdea,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["improvement-ideas"] });
+      toast({
+        title: "Idea Deleted",
+        description: "The improvement idea has been removed.",
+      });
+    },
+  });
 
   const handleAdd = () => {
     if (!newIdea.title || !newIdea.roi) return;
-    
-    const idea: Idea = {
-      id: Date.now(),
-      title: newIdea.title,
-      category: newIdea.category as string,
-      roi: Number(newIdea.roi),
-      cost: newIdea.cost as "Low" | "Medium" | "High"
-    };
-
-    setIdeas([...ideas, idea]);
-    setIsAddDialogOpen(false);
-    setNewIdea({ title: "", category: "Interior", roi: 0, cost: "Medium" }); // Reset
-    toast({
-      title: "Idea Added",
-      description: "New improvement idea added to the database.",
-    });
+    createMutation.mutate(newIdea);
   };
 
   const filteredIdeas = ideas.filter(idea => 
@@ -167,10 +159,20 @@ export default function Admin() {
                           </SelectContent>
                         </Select>
                       </div>
+                      <div className="grid gap-2">
+                        <Label>Description</Label>
+                        <Input 
+                          value={newIdea.description || ""} 
+                          onChange={(e) => setNewIdea({...newIdea, description: e.target.value})}
+                          placeholder="Brief description of the improvement"
+                        />
+                      </div>
                   </div>
                   <DialogFooter>
                     <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleAdd}>Save Idea</Button>
+                    <Button onClick={handleAdd} disabled={createMutation.isPending}>
+                      {createMutation.isPending ? "Saving..." : "Save Idea"}
+                    </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
@@ -196,7 +198,13 @@ export default function Admin() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredIdeas.length > 0 ? (
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="h-24 text-center">
+                          Loading...
+                        </TableCell>
+                      </TableRow>
+                    ) : filteredIdeas.length > 0 ? (
                       filteredIdeas.map((idea) => (
                         <TableRow key={idea.id}>
                           <TableCell className="font-medium">{idea.title}</TableCell>
@@ -214,7 +222,8 @@ export default function Admin() {
                               variant="ghost" 
                               size="icon" 
                               className="text-destructive hover:text-destructive/90 hover:bg-destructive/10"
-                              onClick={() => handleDelete(idea.id)}
+                              onClick={() => deleteMutation.mutate(idea.id)}
+                              disabled={deleteMutation.isPending}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -297,8 +306,8 @@ export default function Admin() {
                 <div className="flex items-start gap-4 p-4 border rounded-lg bg-blue-50/50">
                   <Activity className="h-5 w-5 text-blue-600 mt-0.5" />
                   <div>
-                    <h4 className="font-semibold text-blue-900">Image Optimization</h4>
-                    <p className="text-sm text-blue-700">Next-gen formats (WebP) recommended for 3 property images to save 1.2MB.</p>
+                    <h4 className="font-semibold text-blue-900">Database Connected</h4>
+                    <p className="text-sm text-blue-700">PostgreSQL integration active with {ideas.length} improvement ideas stored.</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4 p-4 border rounded-lg bg-yellow-50/50">
@@ -337,9 +346,9 @@ export default function Admin() {
                   <Progress value={64} className="h-1" />
                   
                    <div className="mt-6 p-4 bg-muted rounded-md font-mono text-xs">
-                    <div className="text-green-600">✓ System operational</div>
+                    <div className="text-green-600">✓ Database operational</div>
                     <div className="text-muted-foreground">Scanning for vulnerabilities...</div>
-                    <div className="text-muted-foreground">Cache warmed up (Redis)</div>
+                    <div className="text-muted-foreground">Cache warmed up</div>
                   </div>
                 </div>
               </CardContent>

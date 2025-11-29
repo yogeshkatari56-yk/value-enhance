@@ -1,86 +1,20 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { CheckCircle2, BarChart3, Home, Droplets, Zap, PaintBucket, Hammer, ArrowRight, Lightbulb, Shield, Sprout } from "lucide-react";
+import { BarChart3, Droplets, Zap, PaintBucket, Hammer, ArrowRight, Lightbulb, Shield, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { getImprovementIdeas, createPropertyEvaluation } from "@/lib/api";
+import type { InsertPropertyEvaluation } from "@shared/schema";
 
-// Mock database of recommendations - BUDGET FRIENDLY FOCUSED
-const RECOMMENDATIONS_DB = [
-  {
-    id: 1,
-    title: "Kitchen Cabinet Refinishing",
-    category: "Interior",
-    roi: 90,
-    cost: "Low",
-    impact: "High",
-    description: "Instead of replacing, repaint existing cabinets and change handles for a modern look under ₹15,000.",
-    icon: Hammer,
-    color: "text-blue-500 bg-blue-50",
-    tags: ["resale", "comfort", "budget"]
-  },
-  {
-    id: 2,
-    title: "LED Lighting Upgrade",
-    category: "Energy",
-    roi: 85,
-    cost: "Low",
-    impact: "Medium",
-    description: "Replace old tube lights with warm white LEDs and add strip lights under cabinets. Instant ambiance.",
-    icon: Lightbulb,
-    color: "text-yellow-500 bg-yellow-50",
-    tags: ["energy", "comfort", "budget"]
-  },
-  {
-    id: 3,
-    title: "Balcony / Indoor Garden",
-    category: "Decor",
-    roi: 75,
-    cost: "Low",
-    impact: "High",
-    description: "Add vertical planters, Tulsi pot, and easy-maintenance plants like Snake Plant or Money Plant.",
-    icon: Sprout,
-    color: "text-green-500 bg-green-50",
-    tags: ["comfort", "budget"]
-  },
-  {
-    id: 4,
-    title: "Accent Wall (Texture Paint)",
-    category: "Interior",
-    roi: 95,
-    cost: "Low",
-    impact: "High",
-    description: "Create a focal point in the living room using texture paint or stencils instead of expensive wallpaper.",
-    icon: PaintBucket,
-    color: "text-purple-500 bg-purple-50",
-    tags: ["resale", "comfort", "budget"]
-  },
-  {
-    id: 5,
-    title: "Bathroom Fixture Update",
-    category: "Interior",
-    roi: 80,
-    cost: "Low",
-    impact: "Medium",
-    description: "Replace old plastic taps with chrome-finish faucets and a new showerhead. Huge visual upgrade.",
-    icon: Droplets,
-    color: "text-cyan-500 bg-cyan-50",
-    tags: ["resale", "budget"]
-  },
-  {
-    id: 6,
-    title: "Safety Door / Grill Paint",
-    category: "Exterior",
-    roi: 60,
-    cost: "Low",
-    impact: "Medium",
-    description: "Fresh coat of paint on window grills and the main safety door improves curb appeal and rust protection.",
-    icon: Shield,
-    color: "text-slate-500 bg-slate-50",
-    tags: ["security", "maintenance"]
-  }
-];
+const ICON_MAP: Record<string, any> = {
+  "Interior": Hammer,
+  "Energy": Zap,
+  "Decor": Sprout,
+  "Exterior": Shield,
+};
 
 export default function Recommendations() {
   const [location] = useLocation();
@@ -89,13 +23,37 @@ export default function Recommendations() {
   const propertyType = params.get("propertyType") || "Property";
   const goal = params.get("goal") || "general";
   const locationName = params.get("location") || "your area";
+  const size = parseInt(params.get("size") || "0");
+  const budget = parseInt(params.get("budget") || "0");
 
-  // Simple filter logic
-  const recommendations = RECOMMENDATIONS_DB.filter(rec => {
-    if (goal === "energy") return rec.category === "Energy" || rec.tags.includes("energy");
-    // For budget requests, we show everything as the DB is now optimized for it, 
-    // but we could filter specifically for "Low" cost if we had mixed data.
-    return true; 
+  const { data: allIdeas = [] } = useQuery({
+    queryKey: ["improvement-ideas"],
+    queryFn: getImprovementIdeas,
+  });
+
+  const createEvaluationMutation = useMutation({
+    mutationFn: createPropertyEvaluation,
+  });
+
+  // Save evaluation to database on mount
+  React.useEffect(() => {
+    if (propertyType && size && locationName && budget && goal) {
+      const evaluation: InsertPropertyEvaluation = {
+        propertyType,
+        size,
+        location: locationName,
+        budget,
+        goal,
+      };
+      createEvaluationMutation.mutate(evaluation);
+    }
+  }, []);
+
+  // Filter recommendations based on goal
+  const recommendations = allIdeas.filter(rec => {
+    if (goal === "energy") return rec.category === "Energy";
+    if (goal === "resale") return rec.roi >= 80;
+    return rec.cost === "Low"; // Default to budget-friendly
   });
 
   return (
@@ -142,6 +100,12 @@ export default function Recommendations() {
           ))}
         </div>
 
+        {recommendations.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No recommendations found. Try adjusting your criteria.</p>
+          </div>
+        )}
+
         <div className="mt-16 bg-primary text-primary-foreground rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
           <div className="relative z-10">
             <h2 className="text-2xl md:text-3xl font-serif font-bold mb-4">Need a Handyman?</h2>
@@ -152,7 +116,6 @@ export default function Recommendations() {
               Find Local Workers
             </Button>
           </div>
-          {/* Abstract decoration */}
           <div className="absolute top-0 left-0 w-full h-full bg-white/5 backdrop-blur-3xl z-0" />
           <div className="absolute -top-24 -right-24 w-64 h-64 bg-secondary/20 rounded-full blur-3xl" />
         </div>
@@ -179,7 +142,8 @@ function SummaryCard({ title, value, desc, icon }: any) {
 }
 
 function RecommendationCard({ data, index }: { data: any, index: number }) {
-  const Icon = data.icon;
+  const Icon = ICON_MAP[data.category] || Hammer;
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -192,8 +156,8 @@ function RecommendationCard({ data, index }: { data: any, index: number }) {
             <Badge variant="outline" className="mb-2">{data.category}</Badge>
             <CardTitle className="text-lg leading-tight">{data.title}</CardTitle>
           </div>
-          <div className={`p-2 rounded-full ${data.color} shrink-0 ml-2`}>
-            <Icon className="w-5 h-5" />
+          <div className="p-2 rounded-full bg-secondary/10 shrink-0 ml-2">
+            <Icon className="w-5 h-5 text-secondary" />
           </div>
         </CardHeader>
         <CardContent className="flex-1">
@@ -247,3 +211,6 @@ function TrendingUpIcon(props: any) {
     </svg>
   )
 }
+
+// Missing React import
+import React from "react";

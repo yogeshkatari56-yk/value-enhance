@@ -30,11 +30,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <nav className="hidden md:flex items-center gap-6">
             {navItems.map((item) => (
               <Link key={item.href} href={item.href}>
-                <a className={`text-sm font-medium transition-colors hover:text-primary ${
+                <span className={`text-sm font-medium transition-colors hover:text-primary cursor-pointer ${
                   location === item.href ? "text-primary" : "text-muted-foreground"
                 }`}>
                   {item.label}
-                </a>
+                </span>
               </Link>
             ))}
             <Link href="/evaluate">
@@ -58,13 +58,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="md:hidden border-t bg-background p-4 flex flex-col gap-4 animate-in slide-in-from-top-5">
              {navItems.map((item) => (
               <Link key={item.href} href={item.href}>
-                <a 
-                  className="flex items-center gap-2 text-sm font-medium p-2 hover:bg-muted rounded-md"
+                <span 
+                  className="flex items-center gap-2 text-sm font-medium p-2 hover:bg-muted rounded-md cursor-pointer"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   <item.icon className="w-4 h-4" />
                   {item.label}
-                </a>
+                </span>
               </Link>
             ))}
           </div>
